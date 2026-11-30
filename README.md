@@ -4,9 +4,9 @@
 
 ## 下载与安装
 
-Public IP Check 按 MIT 许可证开源，源码与安装包均免费。Windows x64 的 `.exe` 和 Ubuntu x64 的 `.deb` 正在验收，公开版本会放在 [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases)。
+Public IP Check 按 MIT 许可证开源，源码与安装包均免费。Windows x64 的 `.exe` 和 Ubuntu x64 的 `.deb` 已通过 CI 的安装、启动和卸载检查，桌面验收完成后会放在 [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases)。
 
-macOS 目前提供下方的源码构建方式。面向普通用户的安装包暂缓，因为我们还没有 Apple Developer ID，无法给下载包做 Apple 签名与公证。源码仍支持 Apple 芯片与 Intel Mac。
+macOS 目前仅支持从源码构建，暂无安装包。
 
 ## 平台支持
 
@@ -61,7 +61,7 @@ Windows 和 Linux 的窗口右下角有退出按钮，托盘菜单也提供退�
 
 Public IP Check shows the public IPv4 used by its lookup. Location is optional and off by default. On macOS use the menu bar. On Windows click the notification-area icon. On Ubuntu use the tray menu or the regular window when a tray host is unavailable.
 
-Windows x64 and Ubuntu x64 installers are being tested for GitHub Releases. macOS is available as a source build while Developer ID signing and Apple notarization are pending.
+Windows x64 and Ubuntu x64 installers passed automated install, launch, and uninstall checks. Desktop testing is still in progress. macOS is available as a source build only.
 
 Build on macOS with `./macos/build.sh` and open `macos/dist/Public IP Check.app`. On Windows or Ubuntu follow the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), then run `cargo run --locked` from `desktop/src-tauri`. See the matrix above for what is targeted and what has actually been tested.
 
