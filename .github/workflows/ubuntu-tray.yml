@@ -1,0 +1,47 @@
+name: Ubuntu tray acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: CI run ID containing the Ubuntu acceptance package
+        required: true
+        type: string
+      sha256:
+        description: SHA-256 of the existing Ubuntu package
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  tray:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Retrieve and verify the existing package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+          PACKAGE_SHA256: ${{ inputs.sha256 }}
+        run: |
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ && "$PACKAGE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          output="$RUNNER_TEMP/public-ip-check-tray-package"
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name ubuntu-x64-acceptance --dir "$output"
+          packages=("$output"/*.deb)
+          [[ ${#packages[@]} -eq 1 && -f "${packages[0]}" ]]
+          package="${packages[0]}"
+          printf '%s  %s\n' "$PACKAGE_SHA256" "$package" | sha256sum --check
+          [[ "$(dpkg-deb -f "$package" Package)" == public-ip-check ]]
+          [[ "$(dpkg-deb -f "$package" Architecture)" == amd64 ]]
+      - name: Install Ubuntu desktop test tools and package
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth xdotool xfce4-panel xfwm4 python3-dbus "$RUNNER_TEMP"/public-ip-check-tray-package/*.deb
+      - name: Exercise the Xfce tray
+        run: |
+          export XDG_CONFIG_HOME="$(mktemp -d)"
+          export HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY=
+          xvfb-run -a -s '-screen 0 1024x768x24' dbus-run-session -- /usr/bin/python3 -u tests/ubuntu-tray.py
