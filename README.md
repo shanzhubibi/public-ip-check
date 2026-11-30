@@ -1,14 +1,14 @@
 # Public IP Check
 
-查看当前查询使用的公网 IPv4、上一次变化和可选归属地。适合观察切换网络或代理时出口是否变化。本仓库的首版交付是 **v1.6.0 源码候选**。源码下载需要自行构建。
+查看当前查询使用的公网 IPv4、上一次变化和可选归属地。适合观察切换网络或代理时出口是否变化。首个公开版本为 **v1.6.0**，提供源码自行构建。
 
 ## 平台支持
 
 | 平台 | 目标 | 当前验收 |
 |---|---|---|
-| macOS | 14+，Apple 芯片与 Intel | 双架构本地构建通过；Apple 芯片本机用示例 IP 验证菜单栏。macOS 14 与 Intel 桌面待验收 |
-| Windows | Windows 11 25H2 / 26H2，x64 | 共用核心和本地 WebView 测试通过；Windows 构建和桌面待验收 |
-| Linux | Ubuntu Desktop 24.04 / 26.04 LTS，x64 | 共用核心和本地 WebView 测试通过；Ubuntu 构建和桌面待验收 |
+| macOS | 14+，Apple 芯片与 Intel | 本机和 Apple 芯片、Intel 的 GitHub Actions 均通过双架构构建；Apple 芯片本机用示例 IP 验证菜单栏。macOS 14 与 Intel 桌面待验收 |
+| Windows | Windows 11 25H2 / 26H2，x64 | Windows Server 2025 x64 的 CI 测试和 NSIS 安装包构建通过；Windows 11 桌面待验收 |
+| Linux | Ubuntu Desktop 24.04 / 26.04 LTS，x64 | Ubuntu 24.04 x64 的 CI 测试和 `.deb` 构建通过；实际桌面待验收 |
 
 macOS 把 IP 直接显示在菜单栏。Windows 点托盘图标打开详情，Linux 从托盘菜单打开。Linux 没有 StatusNotifierItem 托盘宿主时会打开普通窗口，关窗即退出。
 
