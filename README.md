@@ -2,6 +2,12 @@
 
 查看当前查询使用的公网 IPv4、上一次变化和可选归属地。适合观察切换网络或代理时出口是否变化。首个公开版本为 **v1.6.0**，提供源码自行构建。
 
+## 下载与安装
+
+Public IP Check 按 MIT 许可证开源，源码与安装包均免费。Windows x64 的 `.exe` 和 Ubuntu x64 的 `.deb` 正在验收，公开版本会放在 [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases)。
+
+macOS 目前提供下方的源码构建方式。面向普通用户的安装包暂缓，因为我们还没有 Apple Developer ID，无法给下载包做 Apple 签名与公证。源码仍支持 Apple 芯片与 Intel Mac。
+
 ## 平台支持
 
 | 平台 | 目标 | 当前验收 |
@@ -49,11 +55,13 @@ Windows 和 Linux 的窗口右下角有退出按钮，托盘菜单也提供退�
 
 `./macos/test.sh` 运行 Mac 的确定性测试。Windows 或 Ubuntu 在 `desktop/src-tauri` 运行 `cargo test --locked`。Swift 与 Rust 共用同一份测试数据，测试不会请求真实 IP 查询端点。CI 自动构建、测试、生成候选安装包并审计 Rust 依赖。桌面验收按 [发布检查](RELEASE.md) 完成。
 
-初次公开版本提供源码。官方安装包计划在签名、校验和及桌面验收就绪后进入 Releases。
+安装包按平台独立验收与发布。GitHub Actions 中的测试产物用于验收，面向用户的下载入口见上方。
 
 ## English quick start
 
 Public IP Check shows the public IPv4 used by its lookup. Location is optional and off by default. On macOS use the menu bar. On Windows click the notification-area icon. On Ubuntu use the tray menu or the regular window when a tray host is unavailable.
+
+Windows x64 and Ubuntu x64 installers are being tested for GitHub Releases. macOS is available as a source build while Developer ID signing and Apple notarization are pending.
 
 Build on macOS with `./macos/build.sh` and open `macos/dist/Public IP Check.app`. On Windows or Ubuntu follow the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), then run `cargo run --locked` from `desktop/src-tauri`. See the matrix above for what is targeted and what has actually been tested.
 
