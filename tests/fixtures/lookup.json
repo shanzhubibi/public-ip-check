@@ -1,0 +1,15 @@
+{
+  "ipv4": [
+    {"input":"203.0.113.24\n","expected":"203.0.113.24"},
+    {"input":"198.51.100.16","expected":"198.51.100.16"},
+    {"input":"2001:db8::1","expected":null},
+    {"input":"1.2.3.256","expected":null},
+    {"input":"203.0.113.24\u0000x","expected":null},
+    {"input":"<html>","expected":null}
+  ],
+  "location": [
+    {"address":"203.0.113.24","response":{"ip":"203.0.113.24","country_code":"SG","country":"Singapore"},"expected":"SG"},
+    {"address":"198.51.100.16","response":{"ip":"203.0.113.24","country_code":"SG"},"expected":null},
+    {"address":"203.0.113.24","response":{"ip":"203.0.113.24","country_code":"XX"},"expected":null}
+  ]
+}

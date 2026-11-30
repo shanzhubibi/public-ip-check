@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Public IP Check</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>公网 IPv4</h1>
+      <button id="visibility" type="button" aria-pressed="false">隐藏 IP</button>
+    </header>
+    <div class="address-row">
+      <output id="address" aria-live="polite">—</output>
+      <button id="copy" type="button" disabled>复制</button>
+    </div>
+    <p id="location" hidden></p>
+    <p id="status" role="status">正在查询…</p>
+
+    <section id="change" hidden aria-label="最近一次出口变化">
+      <strong id="change-title"></strong>
+      <p id="change-addresses"></p>
+    </section>
+
+    <div class="controls">
+      <button id="refresh" type="button">刷新</button>
+      <label for="interval">自动刷新
+        <select id="interval">
+          <option value="30">30 秒</option>
+          <option value="60" selected>1 分钟</option>
+          <option value="300">5 分钟</option>
+        </select>
+      </label>
+    </div>
+
+    <fieldset>
+      <legend>归属地与登录启动</legend>
+      <label class="switch" for="geolocation">
+        <input id="geolocation" type="checkbox" aria-describedby="geo-explanation"> 显示归属地
+      </label>
+      <p class="detail" id="geo-explanation">开启后，将查到的公网 IPv4 发送给 GeoJS 查询归属地。</p>
+      <label class="switch" for="autostart">
+        <input id="autostart" type="checkbox"> 登录时启动
+      </label>
+    </fieldset>
+
+    <footer>
+      <p id="feedback" role="status"></p>
+      <button id="quit" type="button">退出 Public IP Check</button>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Public IP Check",
+  "version": "1.6.0",
+  "identifier": "local.public-ip.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "label": "main", "title": "Public IP Check", "width": 350, "height": 485, "resizable": false, "visible": false }],
+    "security": {
+      "capabilities": ["local"],
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb"],
+    "category": "Utility",
+    "icon": ["icons/32x32.png","icons/128x128.png","icons/icon.ico","icons/icon.icns"],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

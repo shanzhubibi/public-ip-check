@@ -1,0 +1,10 @@
+{
+  "name": "public-ip-check-desktop-packaging",
+  "version": "1.6.0",
+  "private": true,
+  "scripts": {
+    "package:windows": "tauri build --bundles nsis -- --locked",
+    "package:ubuntu": "tauri build --bundles deb -- --locked"
+  },
+  "devDependencies": { "@tauri-apps/cli": "2.13.0" }
+}
