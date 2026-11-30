@@ -6,8 +6,10 @@
 
 Public IP Check 按 MIT 许可证开源，源码与安装包均免费。安装包及 SHA-256 校验文件可从 [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases/latest) 下载。
 
-- **Windows 11 x64** · 下载 `public-ip-check-1.6.0-windows-x64-setup.exe`。
-- **Ubuntu 24.04 x64** · 下载 `public-ip-check-1.6.0-ubuntu-amd64.deb`。
+- **Windows 11 x64** · 下载 [含许可文件的 ZIP](https://github.com/shanzhubibi/public-ip-check/releases/download/v1.6.0/public-ip-check-1.6.0-windows-x64-with-notices.zip)，解压后运行 `.exe`。
+- **Ubuntu 24.04 x64** · 下载 [含许可文件的 ZIP](https://github.com/shanzhubibi/public-ip-check/releases/download/v1.6.0/public-ip-check-1.6.0-ubuntu-amd64-with-notices.zip)，解压后安装 `.deb`。
+
+也可在 Releases 单独下载安装包和第三方许可文件。
 
 macOS 目前仅支持从源码构建，暂无安装包。
 
