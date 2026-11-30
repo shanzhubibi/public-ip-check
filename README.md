@@ -1,10 +1,13 @@
 # Public IP Check
 
-查看当前查询使用的公网 IPv4、上一次变化和可选归属地。适合观察切换网络或代理时出口是否变化。首个公开版本为 **v1.6.0**，提供源码自行构建。
+查看当前查询使用的公网 IPv4、上一次变化和可选归属地。适合观察切换网络或代理时出口是否变化。当前版本为 **v1.6.0**。
 
 ## 下载与安装
 
-Public IP Check 按 MIT 许可证开源，源码与安装包均免费。Windows x64 的 `.exe` 和 Ubuntu x64 的 `.deb` 已通过 CI 的安装、启动和卸载检查，桌面验收完成后会放在 [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases)。
+Public IP Check 按 MIT 许可证开源，源码与安装包均免费。安装包及 SHA-256 校验文件可从 [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases/latest) 下载。
+
+- **Windows 11 x64** · 下载 `public-ip-check-1.6.0-windows-x64-setup.exe`。
+- **Ubuntu 24.04 x64** · 下载 `public-ip-check-1.6.0-ubuntu-amd64.deb`。
 
 macOS 目前仅支持从源码构建，暂无安装包。
 
@@ -13,8 +16,8 @@ macOS 目前仅支持从源码构建，暂无安装包。
 | 平台 | 目标 | 当前验收 |
 |---|---|---|
 | macOS | 14+，Apple 芯片与 Intel | 本机和 Apple 芯片、Intel 的 GitHub Actions 均通过双架构构建；Apple 芯片本机用示例 IP 验证菜单栏。macOS 14 与 Intel 桌面待验收 |
-| Windows | Windows 11 25H2 / 26H2，x64 | Windows Server 2025 x64 的 CI 测试和 NSIS 安装包构建通过；Windows 11 桌面待验收 |
-| Linux | Ubuntu Desktop 24.04 / 26.04 LTS，x64 | Ubuntu 24.04 x64 的 CI 测试和 `.deb` 构建通过；实际桌面待验收 |
+| Windows | Windows 11 25H2 / 26H2，x64 | 安装、启动和卸载通过 CI；Windows 11 Parallels 虚拟机的托盘操作通过实测 |
+| Linux | Ubuntu Desktop 24.04 / 26.04 LTS，x64 | Ubuntu 24.04 x64 的安装、启动和卸载通过 CI，Xfce 托盘操作通过测试；Ubuntu 26.04 与默认 GNOME 桌面待验收 |
 
 macOS 把 IP 直接显示在菜单栏。Windows 点托盘图标打开详情，Linux 从托盘菜单打开。Linux 没有 StatusNotifierItem 托盘宿主时会打开普通窗口，关窗即退出。
 
@@ -61,7 +64,7 @@ Windows 和 Linux 的窗口右下角有退出按钮，托盘菜单也提供退�
 
 Public IP Check shows the public IPv4 used by its lookup. Location is optional and off by default. On macOS use the menu bar. On Windows click the notification-area icon. On Ubuntu use the tray menu or the regular window when a tray host is unavailable.
 
-Windows x64 and Ubuntu x64 installers passed automated install, launch, and uninstall checks. Desktop testing is still in progress. macOS is available as a source build only.
+Download the Windows 11 x64 or Ubuntu 24.04 x64 installer from [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases/latest). macOS is available as a source build only.
 
 Build on macOS with `./macos/build.sh` and open `macos/dist/Public IP Check.app`. On Windows or Ubuntu follow the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/), then run `cargo run --locked` from `desktop/src-tauri`. See the matrix above for what is targeted and what has actually been tested.
 
