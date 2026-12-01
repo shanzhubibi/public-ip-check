@@ -5,6 +5,7 @@
 
 mod lookup;
 mod model;
+mod network;
 
 use model::{Model, Preferences, Snapshot};
 use std::{
@@ -27,7 +28,6 @@ const INTERVALS: [u64; 3] = [30, 60, 300];
 
 struct Desktop {
     model: Mutex<Model>,
-    client: reqwest::Client,
     settings: PathBuf,
     tray_available: bool,
 }
@@ -142,16 +142,18 @@ fn install_tray(app: &AppHandle) -> bool {
 
 fn start_refresh(app: &AppHandle, force: bool) {
     let desktop = app.state::<Desktop>();
-    if !desktop.model().start(force) {
+    let mut model = desktop.model();
+    let Some(generation) = model.start(force) else {
         return;
-    }
-    let client = desktop.client.clone();
+    };
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let address = lookup::address(&client).await;
-        app.state::<Desktop>().model().finish(address);
-        start_location(&app);
-    });
+    model.refresh_task = Some(tauri::async_runtime::spawn(async move {
+        let address = lookup::address().await;
+        let updated = app.state::<Desktop>().model().finish(generation, address);
+        if updated {
+            start_location(&app);
+        }
+    }));
 }
 
 fn start_location(app: &AppHandle) {
@@ -161,10 +163,9 @@ fn start_location(app: &AppHandle) {
         return;
     };
     let generation = model.geo_generation;
-    let client = desktop.client.clone();
     let app = app.clone();
     model.geo_task = Some(tauri::async_runtime::spawn(async move {
-        let location = lookup::location(&client, address).await;
+        let location = lookup::location(address).await;
         app.state::<Desktop>()
             .model()
             .finish_geo(generation, address, location);
@@ -249,7 +250,6 @@ fn main() {
             let tray_available = install_tray(&handle);
             app.manage(Desktop {
                 model: Mutex::new(Model::new(preferences(&settings))),
-                client: lookup::client()?,
                 settings,
                 tray_available,
             });
@@ -257,9 +257,16 @@ fn main() {
                 open_panel(&handle);
             }
             tauri::async_runtime::spawn(async move {
+                let mut network = network::current();
+                start_refresh(&handle, false);
                 loop {
-                    start_refresh(&handle, false);
                     tokio::time::sleep(Duration::from_secs(1)).await;
+                    let current = network::current();
+                    if network != current {
+                        network = current;
+                        handle.state::<Desktop>().model().network_changed();
+                    }
+                    start_refresh(&handle, false);
                 }
             });
             Ok(())

@@ -42,6 +42,8 @@ final class AddressMonitor: ObservableObject {
     @Published private(set) var interval: Interval
     @Published private(set) var isRefreshing = false
     @Published private(set) var isLocating = false
+    @Published private(set) var isRefreshSlow = false
+    @Published private(set) var showsRecentChange = false
 
     private let defaults: UserDefaults
     private let preference = "RefreshIntervalSeconds"
@@ -54,8 +56,11 @@ final class AddressMonitor: ObservableObject {
     private var locationRetryAfter: Date = .distantPast
     private var timer: Timer?
     private var request: Task<Void, Never>?
+    private var slowNotice: Task<Void, Never>?
+    private var changeNotice: Task<Void, Never>?
+    private var retry: Task<Void, Never>?
+    private var canRetryEarly = true
     private var generation = 0
-    private var refreshPending = false
     private var networkAvailable: Bool?
     private var sleeping = false
 
@@ -118,12 +123,20 @@ final class AddressMonitor: ObservableObject {
             state = .offline
             return
         }
+        retry?.cancel()
+        retry = nil
         isRefreshing = true
         if result == nil { state = .checking }
+        generation += 1
         let startedGeneration = generation
         request = Task { [weak self, fetch] in
             let address = try? await fetch()
             self?.complete(address: address, generation: startedGeneration)
+        }
+        slowNotice = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self, self.generation == startedGeneration else { return }
+            self.isRefreshSlow = true
         }
     }
 
@@ -132,9 +145,20 @@ final class AddressMonitor: ObservableObject {
         networkAvailable = available
         guard !sleeping else { return }
         if available && previous == nil { return }
+        routeChanged()
+    }
+
+    func proxySettingsChanged() {
+        guard !sleeping else { return }
+        routeChanged()
+    }
+
+    private func routeChanged() {
         invalidateRequest()
+        canRetryEarly = true
+        let available = networkAvailable != false
         state = available ? .waiting : .offline
-        if available { refreshAfterCancellation() }
+        if available { refresh() }
     }
 
     func prepareForSleep() {
@@ -148,53 +172,67 @@ final class AddressMonitor: ObservableObject {
     func wake() {
         sleeping = false
         restartTimer()
-        refreshAfterCancellation()
+        canRetryEarly = true
+        refresh()
     }
 
     private func invalidateRequest() {
         generation += 1
-        refreshPending = false
         request?.cancel()
+        retry?.cancel()
+        retry = nil
+        finishRefresh()
     }
 
-    private func refreshAfterCancellation() {
-        if request != nil {
-            refreshPending = true
-        } else {
-            refresh()
-        }
+    private func finishRefresh() {
+        request = nil
+        slowNotice?.cancel()
+        slowNotice = nil
+        isRefreshing = false
+        isRefreshSlow = false
     }
 
     private func complete(address: String?, generation startedGeneration: Int) {
-        request = nil
-        isRefreshing = false
-        if startedGeneration == generation {
-            if let address {
-                let previous = result
-                if previous?.address != address {
-                    locationTask?.cancel()
-                    locationTask = nil
-                    locationRetryAfter = .distantPast
+        guard startedGeneration == generation else { return }
+        finishRefresh()
+        guard let address else {
+            state = .failed
+            if canRetryEarly {
+                canRetryEarly = false
+                retry = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(5))
+                    guard !Task.isCancelled, let self else { return }
+                    self.retry = nil
+                    self.refresh()
                 }
-                let observation = Result(
-                    address: address,
-                    checkedAt: .now,
-                    location: previous?.address == address ? previous?.location : nil
-                )
-                if let previous, previous.address != address {
-                    lastChange = Change(previous: previous, current: observation)
-                }
-                result = observation
-                state = .current
-                refreshLocation(for: address)
-            } else {
-                state = .failed
+            }
+            return
+        }
+        canRetryEarly = true
+        let previous = result
+        if previous?.address != address {
+            locationTask?.cancel()
+            locationTask = nil
+            locationRetryAfter = .distantPast
+        }
+        let observation = Result(
+            address: address,
+            checkedAt: .now,
+            location: previous?.address == address ? previous?.location : nil
+        )
+        if let previous, previous.address != address {
+            lastChange = Change(previous: previous, current: observation)
+            showsRecentChange = true
+            changeNotice?.cancel()
+            changeNotice = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(15))
+                guard !Task.isCancelled else { return }
+                self?.showsRecentChange = false
             }
         }
-        if refreshPending {
-            refreshPending = false
-            refresh()
-        }
+        result = observation
+        state = .current
+        refreshLocation(for: address)
     }
 
     private func refreshLocation(for address: String) {

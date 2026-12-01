@@ -1,6 +1,6 @@
 {
   "name": "public-ip-check-desktop-packaging",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "scripts": {
     "package:windows": "tauri build --bundles nsis -- --locked",

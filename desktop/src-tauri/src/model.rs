@@ -33,7 +33,10 @@ struct Sample {
 pub struct Model {
     pub preferences: Preferences,
     pub due: Instant,
-    pub searching: bool,
+    searching: bool,
+    refresh_generation: u64,
+    pub refresh_task: Option<tauri::async_runtime::JoinHandle<()>>,
+    can_retry_early: bool,
     stale: bool,
     current: Option<Sample>,
     change: Option<(Sample, Sample)>,
@@ -67,6 +70,9 @@ impl Model {
             preferences,
             due: now,
             searching: false,
+            refresh_generation: 0,
+            refresh_task: None,
+            can_retry_early: true,
             stale: false,
             current: None,
             change: None,
@@ -76,19 +82,43 @@ impl Model {
         }
     }
 
-    pub fn start(&mut self, force: bool) -> bool {
+    pub fn start(&mut self, force: bool) -> Option<u64> {
         if self.searching || (!force && Instant::now() < self.due) {
-            return false;
+            return None;
         }
         self.searching = true;
-        true
+        self.refresh_generation = self.refresh_generation.wrapping_add(1);
+        Some(self.refresh_generation)
     }
 
-    pub fn finish(&mut self, result: Option<Ipv4Addr>) {
+    pub fn network_changed(&mut self) {
+        self.refresh_generation = self.refresh_generation.wrapping_add(1);
+        if let Some(task) = self.refresh_task.take() {
+            task.abort();
+        }
         self.searching = false;
-        self.due = Instant::now() + Duration::from_secs(self.preferences.interval);
+        self.stale = self.current.is_some();
+        self.can_retry_early = true;
+        self.due = Instant::now();
+        self.cancel_geo();
+    }
+
+    pub fn finish(&mut self, generation: u64, result: Option<Ipv4Addr>) -> bool {
+        if generation != self.refresh_generation || !self.searching {
+            return false;
+        }
+        self.refresh_task = None;
+        self.searching = false;
+        let interval = if result.is_none() && self.can_retry_early {
+            self.can_retry_early = false;
+            5
+        } else {
+            self.preferences.interval
+        };
+        self.due = Instant::now() + Duration::from_secs(interval);
         self.stale = result.is_none();
-        let Some(address) = result else { return };
+        let Some(address) = result else { return false };
+        self.can_retry_early = true;
         let mut sample = Sample {
             address,
             at: SystemTime::now()
@@ -108,6 +138,7 @@ impl Model {
             self.cancel_geo();
         }
         self.current = Some(sample);
+        true
     }
 
     fn cancel_geo(&mut self) {
@@ -205,14 +236,45 @@ impl Model {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn refresh(model: &mut Model, result: Option<Ipv4Addr>) {
+        let generation = model.start(true).unwrap();
+        model.finish(generation, result);
+    }
+
+    #[test]
+    fn route_change_invalidates_started_refresh_and_restarts_retry_budget() {
+        let mut model = Model::new(Preferences::default());
+        let first = "203.0.113.24".parse().unwrap();
+        let second = "198.51.100.16".parse().unwrap();
+        refresh(&mut model, Some(first));
+        let old = model.start(true).unwrap();
+
+        model.network_changed();
+        assert!(model.stale);
+        let current = model.start(false).unwrap();
+        assert!(!model.finish(old, Some(first)));
+        assert!(model.searching);
+        assert!(!model.finish(current, None));
+        assert_eq!(model.current.as_ref().unwrap().address, first);
+        assert!(model.due <= Instant::now() + Duration::from_secs(5));
+
+        refresh(&mut model, None);
+        assert!(model.due > Instant::now() + Duration::from_secs(5));
+        model.network_changed();
+        let current = model.start(false).unwrap();
+        assert!(model.finish(current, Some(second)));
+        assert!(!model.stale);
+        assert_eq!(model.current.as_ref().unwrap().address, second);
+    }
+
     #[test]
     fn privacy_recovery_and_changes() {
         let mut model = Model::new(Preferences::default());
         let a = "203.0.113.24".parse().unwrap();
         let b = "198.51.100.16".parse().unwrap();
-        assert!(model.start(false));
-        assert!(!model.start(true));
-        model.finish(Some(a));
+        let generation = model.start(false).unwrap();
+        assert!(model.start(true).is_none());
+        assert!(model.finish(generation, Some(a)));
         assert!(model.geo_address().is_none());
         model.set_preferences(Preferences {
             location_enabled: true,
@@ -228,12 +290,12 @@ mod tests {
                 detail: "Singapore".into(),
             }),
         );
-        model.finish(Some(b));
-        model.finish(None);
+        refresh(&mut model, Some(b));
+        refresh(&mut model, None);
         assert!(model.stale);
         assert_eq!(model.current.as_ref().unwrap().address, b);
         assert_eq!(model.change.as_ref().unwrap().0.address, a);
-        model.finish(Some(b));
+        refresh(&mut model, Some(b));
         assert!(!model.stale);
         assert_eq!(model.change.as_ref().unwrap().0.address, a);
         model.set_preferences(Preferences {

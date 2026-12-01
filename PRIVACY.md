@@ -2,10 +2,11 @@
 
 | 时机 | 目的地 | 请求涉及的数据 |
 |---|---|---|
-| 启动、定时或手动查询 | `https://api.ipify.org/` | 服务端可看到请求所走的公网 IPv4、请求时间及普通网络元数据。 |
+| 启动、网络变化、定时或手动查询 | `https://api.ipify.org/` | 服务端可看到请求所走的公网 IPv4、请求时间及普通网络元数据。 |
+| ipify 查询失败或超时时 | 自动尝试 Cloudflare 的 `https://ipv4.icanhazip.com/` | Cloudflare 可看到这次连接使用的公网 IPv4、请求时间及普通网络元数据。 |
 | 用户开启归属地后 | `https://get.geojs.io/` | HTTPS 路径包含已查到的公网 IPv4。服务端还可见该请求的来源地址及普通网络元数据。 |
 
-实际请求遵循应用所在系统的代理或网络路径。Windows 的系统代理和 Linux 的环境代理规则由网络客户端及系统决定。服务商的采集与保存由各自政策说明。 [ipify](https://www.ipify.org/) · [GeoJS Geo](https://www.geojs.io/docs/v1/endpoints/geo/)
+实际请求遵循应用所在系统的代理或网络路径。按域名分流时，主入口和备用入口可能看到不同的出口 IP。Windows 的系统代理和 Linux 的环境代理规则由网络客户端及系统决定。服务商的采集与保存由各自政策说明。 [ipify](https://www.ipify.org/) · [Cloudflare 隐私政策](https://www.cloudflare.com/privacypolicy/) · [GeoJS Geo](https://www.geojs.io/docs/v1/endpoints/geo/)
 
 应用把当前地址、最近一次地址变化和归属地放在内存中，仅保留一条变化。退出后内存记录消失。关闭归属地会取消在途查询并清除地点数据，已经发送的请求由服务商按其政策处理。
 

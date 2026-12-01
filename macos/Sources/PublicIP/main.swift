@@ -2,6 +2,9 @@ import AppKit
 import Combine
 import Network
 import SwiftUI
+import SystemConfiguration
+
+private let proxySettingsNotification = Notification.Name("PublicIPCheck.proxySettingsChanged")
 
 @MainActor
 final class MenuBarController: NSObject, NSApplicationDelegate {
@@ -12,6 +15,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         content: AddressPanel(monitor: monitor, feedback: CopyFeedback(), login: login)
     )
     private var item: NSStatusItem?
+    private var proxyStore: SCDynamicStore?
     private var subscriptions = Set<AnyCancellable>()
 
     init(monitor: AddressMonitor = AddressMonitor()) {
@@ -26,8 +30,10 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(togglePanel(_:))
 
         monitor.$result.combineLatest(monitor.$state, monitor.$isAddressHidden)
-            .sink { [weak self] result, state, hidden in
-                self?.updateTitle(result: result, state: state, hidden: hidden)
+            .combineLatest(monitor.$isRefreshSlow, monitor.$showsRecentChange)
+            .sink { [weak self] snapshot, slow, changed in
+                let (result, state, hidden) = snapshot
+                self?.updateTitle(result: result, state: state, hidden: hidden, slow: slow, changed: changed)
             }.store(in: &subscriptions)
 
         monitor.$isLocationEnabled.sink { [weak self] _ in
@@ -45,6 +51,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             }
         }
         pathMonitor.start(queue: DispatchQueue(label: "local.public-ip.network-path"))
+        observeProxySettings()
 
         let notifications = NSWorkspace.shared.notificationCenter
         notifications.addObserver(self, selector: #selector(willSleep(_:)), name: NSWorkspace.willSleepNotification, object: nil)
@@ -56,26 +63,55 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         monitor.start()
     }
 
-    private func updateTitle(result: AddressMonitor.Result?, state: AddressMonitor.State, hidden: Bool) {
+    private func observeProxySettings() {
+        guard let store = SCDynamicStoreCreate(nil, "Public IP Check" as CFString, { _, _, _ in
+            NotificationCenter.default.post(name: proxySettingsNotification, object: nil)
+        }, nil) else { return }
+        let keys = [SCDynamicStoreKeyCreateProxies(nil)] as CFArray
+        guard SCDynamicStoreSetNotificationKeys(store, keys, nil),
+              SCDynamicStoreSetDispatchQueue(store, .main) else { return }
+        proxyStore = store
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(proxySettingsChanged(_:)), name: proxySettingsNotification, object: nil
+        )
+    }
+
+    @objc private func proxySettingsChanged(_ notification: Notification) {
+        monitor.proxySettingsChanged()
+    }
+
+    private func updateTitle(
+        result: AddressMonitor.Result?, state: AddressMonitor.State, hidden: Bool,
+        slow: Bool, changed: Bool
+    ) {
         guard let button = item?.button else { return }
         let address = result?.address ?? "—"
-        let stale = result != nil && [.waiting, .failed, .offline].contains(state)
         let titleWithLocation: String
         if hidden {
             titleWithLocation = result?.location?.countryCode ?? "IP"
         } else {
             titleWithLocation = result?.location.map { "\($0.countryCode)  \(address)" } ?? address
         }
-        let title = stale ? "\(titleWithLocation) ·" : titleWithLocation
+        let notice: (symbol: String, description: String)? = switch (state, slow, changed) {
+        case (.offline, _, _): ("!", "网络已断开")
+        case (_, true, _): ("…", "公网 IPv4 查询较慢")
+        case (.failed, _, _): ("!", "公网 IPv4 查询失败")
+        case (.waiting, _, _) where result != nil: ("↻", "正在重新检测公网 IPv4")
+        case (.current, _, true): ("↔", "公网 IPv4 已变化")
+        default: nil
+        }
+        let showsOldResult = result != nil && [.waiting, .failed, .offline].contains(state)
+        let status = notice.map { $0.description + (showsOldResult ? "，显示上一次结果" : "") }
+        let title = notice.map { "\(titleWithLocation) \($0.symbol)" } ?? titleWithLocation
         button.attributedTitle = NSAttributedString(
             string: title,
             attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)]
         )
         let description = hidden ? "公网 IPv4 已隐藏" : "公网 IPv4，\(result?.address ?? "暂无地址")"
         let detail = result?.location.map { "\(description)，归属地 \($0.detail)" } ?? description
-        button.setAccessibilityLabel(stale ? "\(detail)，地址已过期" : detail)
+        button.setAccessibilityLabel(status.map { "\(detail)，\($0)" } ?? detail)
         let tooltip = result?.location?.detail ?? "公网 IPv4"
-        button.toolTip = stale ? "\(tooltip) · 地址已过期" : tooltip
+        button.toolTip = status.map { "\(tooltip)\n\($0)" } ?? tooltip
         repositionOpenPanel()
     }
 

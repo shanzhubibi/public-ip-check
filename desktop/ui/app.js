@@ -27,9 +27,13 @@ function render(data) {
   element('copy').disabled = hidden || !current?.address;
   element('location').hidden = !preferences.location_enabled || !current;
   element('location').textContent = current?.location?.detail ?? (locating ? '正在查询归属地…' : '归属地暂不可用');
-  element('status').textContent = stale
-    ? (current ? `更新失败 · 显示 ${time(current.at)} 的地址` : '更新失败，请重试')
-    : (current ? `更新于 ${time(current.at)}` : '正在查询…');
+  if (searching) {
+    element('status').textContent = current ? `正在查询… · 显示 ${time(current.at)} 的地址` : '正在查询…';
+  } else if (stale) {
+    element('status').textContent = current ? `更新失败 · 显示 ${time(current.at)} 的地址` : '更新失败，请重试';
+  } else {
+    element('status').textContent = current ? `更新于 ${time(current.at)}` : '正在查询…';
+  }
   element('refresh').disabled = searching;
   element('refresh').textContent = searching ? '刷新中…' : '刷新';
   element('interval').value = String(preferences.interval);

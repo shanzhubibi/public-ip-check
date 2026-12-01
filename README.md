@@ -1,13 +1,13 @@
 # Public IP Check
 
-查看当前查询使用的公网 IPv4、上一次变化和可选归属地。适合观察切换网络或代理时出口是否变化。当前版本为 **v1.6.0**。
+查看当前查询使用的公网 IPv4、上一次变化和可选归属地。适合观察切换网络或代理时出口是否变化。当前版本为 **v1.6.1**。
 
 ## 下载与安装
 
 Public IP Check 按 MIT 许可证开源，源码与安装包均免费。安装包及 SHA-256 校验文件可从 [GitHub Releases](https://github.com/shanzhubibi/public-ip-check/releases/latest) 下载。
 
-- **Windows 11 x64** · 下载 [含许可文件的 ZIP](https://github.com/shanzhubibi/public-ip-check/releases/download/v1.6.0/public-ip-check-1.6.0-windows-x64-with-notices.zip)，解压后运行 `.exe`。
-- **Ubuntu 24.04 x64** · 下载 [含许可文件的 ZIP](https://github.com/shanzhubibi/public-ip-check/releases/download/v1.6.0/public-ip-check-1.6.0-ubuntu-amd64-with-notices.zip)，解压后安装 `.deb`。
+- **Windows 11 x64** · 下载 [含许可文件的 ZIP](https://github.com/shanzhubibi/public-ip-check/releases/download/v1.6.1/public-ip-check-1.6.1-windows-x64-with-notices.zip)，解压后运行 `.exe`。
+- **Ubuntu 24.04 x64** · 下载 [含许可文件的 ZIP](https://github.com/shanzhubibi/public-ip-check/releases/download/v1.6.1/public-ip-check-1.6.1-ubuntu-amd64-with-notices.zip)，解压后安装 `.deb`。
 
 也可在 Releases 单独下载安装包和第三方许可文件。
 
@@ -52,7 +52,7 @@ Windows 和 Linux 的窗口右下角有退出按钮，托盘菜单也提供退�
 
 ## 隐私与代理
 
-- 使用 ipify 查询 **这一次请求所走的公网 IPv4**。按应用、域名或协议分流时，其他网站的出口可以不同。
+- 优先使用 ipify 查询 **这一次请求所走的公网 IPv4**，失败或超时时自动尝试 Cloudflare。按应用、域名或协议分流时，其他网站的出口可以不同。
 - 归属地默认关闭。开启时才把已测得的 IPv4 发送给 GeoJS。位置是 IP 数据库的估算值。
 - 隐藏 IP 会同时遮住当前和上次变化的完整地址，并暂停复制。具体联网与数据保留见 [PRIVACY.md](PRIVACY.md)。
 

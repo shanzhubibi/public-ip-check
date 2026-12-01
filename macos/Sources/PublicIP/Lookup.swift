@@ -2,22 +2,42 @@ import Darwin
 import Foundation
 
 struct PublicAddressLookup: Sendable {
-    private let session: URLSession
+    typealias Load = @Sendable (URL, TimeInterval) async throws -> (Data, URLResponse)
+    private let load: Load
 
-    init() {
+    init(load: Load? = nil) {
+        self.load = load ?? Self.fetchData
+    }
+
+    private static func fetchData(from url: URL, timeout: TimeInterval) async throws -> (Data, URLResponse) {
+        // A new session picks up the current system proxy and avoids reusing an old connection.
         let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 8
-        configuration.timeoutIntervalForResource = 8
+        configuration.timeoutIntervalForRequest = timeout
+        configuration.timeoutIntervalForResource = timeout
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
+        let session = URLSession(configuration: configuration, delegate: NoRedirects(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        return try await session.data(from: url)
     }
 
     func fetch() async throws -> String {
-        let url = URL(string: "https://api.ipify.org/")!
-        let (data, response) = try await session.data(from: url)
+        try Task.checkCancellation()
+        do {
+            return try await fetchAddress(from: URL(string: "https://api.ipify.org/")!, timeout: 8)
+        } catch {
+            // A route change cancels this lookup so its fallback does not run on the new route.
+            try Task.checkCancellation()
+            if error is CancellationError || (error as? URLError)?.code == .cancelled { throw error }
+            return try await fetchAddress(from: URL(string: "https://ipv4.icanhazip.com/")!, timeout: 4)
+        }
+    }
+
+    private func fetchAddress(from url: URL, timeout: TimeInterval) async throws -> String {
+        let (data, response) = try await load(url, timeout)
+        try Task.checkCancellation()
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let address = Self.parse(data) else {
             throw URLError(.badServerResponse)
@@ -30,7 +50,7 @@ struct PublicAddressLookup: Sendable {
               let url = URL(string: "https://get.geojs.io/v1/ip/geo/\(address).json") else {
             throw URLError(.badURL)
         }
-        let (data, response) = try await session.data(from: url)
+        let (data, response) = try await load(url, 8)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let location = AddressLocation.parse(data, for: address) else {
             throw URLError(.badServerResponse)

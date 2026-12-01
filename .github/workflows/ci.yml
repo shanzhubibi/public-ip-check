@@ -42,7 +42,7 @@ jobs:
         run: npm --prefix .. run package:ubuntu
       - run: node --test ../../tests/ui.test.cjs
       - name: Install, launch, and uninstall on Windows
-        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: runner.os == 'Windows' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/release-'))
         shell: pwsh
         run: |
           $installers = @(Get-ChildItem target/release/bundle/nsis -Filter '*.exe' -File)
@@ -70,7 +70,7 @@ jobs:
             if ($removed.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
           }
       - name: Install, launch, and uninstall on Ubuntu
-        if: runner.os == 'Linux' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: runner.os == 'Linux' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/release-'))
         shell: bash
         run: |
           packages=("$PWD"/target/release/bundle/deb/*.deb)
@@ -101,7 +101,7 @@ jobs:
             exit 1
           fi
       - name: Save Windows installer for acceptance
-        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: runner.os == 'Windows' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/release-'))
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
         with:
           name: windows-x64-acceptance
@@ -109,7 +109,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Save Ubuntu package for acceptance
-        if: runner.os == 'Linux' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: runner.os == 'Linux' && github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/codex/release-'))
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
         with:
           name: ubuntu-x64-acceptance
