@@ -1,11 +1,11 @@
 # 发布检查
 
-## v1.6.0 源码交付
+## 源码交付
 
 1. 核对待发布 GitHub 账号、仓库名、版权署名和文件清单。发布范围包括源码、构建与测试脚本、文档和原创图标。
 2. 检查暂存区和准备发布的提交历史，筛除真实 IP、个人路径、订阅、证书、公证凭据、日志和工作目录。测试仅用文档地址。
 3. 使用公开仓库的三端 CI 验证首次构建。将每个目标的构建结果和实际桌面测试分别写入 README。
-4. 经仓库所有者批准后推送源码、开启私密漏洞报告并打 `v1.6.0` 源码标签。各平台安装包在对应桌面验收完成后单独发布。
+4. 经仓库所有者批准后推送源码、确认已开启私密漏洞报告并打对应版本的源码标签。各平台安装包在对应桌面验收完成后单独发布。
 
 ## 桌面验收
 
@@ -21,6 +21,6 @@
 
 [Apple 公证](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) · [Windows 代码签名](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options)
 
-## 当前候选的依赖审计记录
+## v1.6.1 依赖审计记录
 
-2026-11-30 的 RustSec 锁文件扫描没有报告已知漏洞，报告了 4 条停止维护提醒。它们涉及传递依赖 `chrono`、`zbus_names`、`zvariant`、`zvariant_derive`。保持报告可见，上传正式版本前重新运行审计并检查上游依赖更新。该次扫描未获得 crates.io 的撤回版本索引结果。
+2026-12-01 的 RustSec 锁文件扫描通过，未报告已知漏洞，报告了 4 条停止维护提醒，涉及传递依赖 `chrono`、`zbus_names`、`zvariant`、`zvariant_derive`。后续发版前重新运行审计并检查上游依赖更新。[v1.6.1 审计日志](https://github.com/shanzhubibi/public-ip-check/actions/runs/46661187769/job/142690863060)
