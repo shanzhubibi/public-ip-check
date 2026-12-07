@@ -24,5 +24,5 @@ tokio = { version = "1", features = ["time", "rt"] }
 zbus = "5"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock"] }
+windows-sys = { version = "0.101", features = ["Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock"] }
 winreg = "0.56"
