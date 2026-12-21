@@ -6,5 +6,5 @@
     "package:windows": "tauri build --bundles nsis -- --locked",
     "package:ubuntu": "tauri build --bundles deb -- --locked"
   },
-  "devDependencies": { "@tauri-apps/cli": "2.13.0" }
+  "devDependencies": { "@tauri-apps/cli": "2.13.1" }
 }
